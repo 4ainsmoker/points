@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wind Structures</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      background: radial-gradient(circle at center, #050505 0%, #000 70%);
+      touch-action: none;
+      cursor: crosshair;
+      filter: contrast(1.2) brightness(1.1);
+    }
+
+    .ui-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.5);
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.2);
+    }
+
+    .ui-panel {
+      position: fixed;
+      top: 68px;
+      right: 16px;
+      z-index: 19;
+      width: min(320px, calc(100vw - 32px));
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.56);
+      color: #fff;
+      font: 12px/1.35 "Segoe UI", Arial, sans-serif;
+      backdrop-filter: blur(10px) contrast(1.15);
+      -webkit-backdrop-filter: blur(10px) contrast(1.15);
+      box-shadow: 0 0 22px rgba(255, 255, 255, 0.16);
+    }
+
+    .ui-panel[hidden] {
+      display: none;
+    }
+
+    .ui-group {
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .ui-group:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .ui-title {
+      margin: 0 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.86);
+    }
+
+    .ui-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 8px;
+      margin: 5px 0;
+    }
+
+    .ui-row label {
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .ui-row output {
+      min-width: 34px;
+      text-align: right;
+      color: rgba(255, 255, 255, 0.84);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ui-row input[type="range"] {
+      grid-column: 1 / -1;
+      width: 100%;
+      accent-color: #fff;
+      background: transparent;
+    }
+
+    .ui-row select {
+      grid-column: 1 / -1;
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 7px;
+      background: rgba(0, 0, 0, 0.45);
+      color: #fff;
+      outline: none;
+    }
+
+    .ui-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 5px 0;
+    }
+
+    .ui-check input {
+      accent-color: #fff;
+    }
+
+    @supports not (height: 100dvh) {
+      canvas {
+        height: 100vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <button class="ui-toggle" id="uiToggle" type="button" aria-expanded="false" aria-controls="uiPanel" title="Settings">+</button>
+  <div class="ui-panel" id="uiPanel" hidden>
+    <section class="ui-group">
+      <h2 class="ui-title">Particle Config</h2>
+      <div class="ui-row">
+        <label for="particleSize">Size</label>
+        <output id="particleSizeOut">1.2</output>
+        <input id="particleSize" type="range" min="0.4" max="4.0" step="0.1" value="1.2" />
+      </div>
+      <div class="ui-row">
+        <label for="particleSpeed">Speed</label>
+        <output id="particleSpeedOut">1.0</output>
+        <input id="particleSpeed" type="range" min="0.2" max="2.6" step="0.1" value="1.0" />
+      </div>
+      <div class="ui-row">
+        <label for="particleLife">Lifespan</label>
+        <output id="particleLifeOut">1.0</output>
+        <input id="particleLife" type="range" min="0.4" max="3.0" step="0.1" value="1.0" />
+      </div>
+      <div class="ui-row">
+        <label for="depthStrength">Depth</label>
+        <output id="depthStrengthOut">1.0</output>
+        <input id="depthStrength" type="range" min="0.0" max="2.0" step="0.1" value="1.0" />
+      </div>
+    </section>
+
+    <section class="ui-group">
+      <h2 class="ui-title">Elements</h2>
+      <label class="ui-check"><input id="toggleWind" type="checkbox" checked />Wind</label>
+    </section>
+
+    <section class="ui-group">
+      <h2 class="ui-title">Field Controls</h2>
+      <div class="ui-row">
+        <label for="quantity">Quantity</label>
+        <output id="quantityOut">1.0</output>
+        <input id="quantity" type="range" min="0.3" max="2.0" step="0.05" value="1.0" />
+      </div>
+      <div class="ui-row">
+        <label for="direction">Direction</label>
+        <output id="directionOut">0°</output>
+        <input id="direction" type="range" min="0" max="360" step="1" value="0" />
+      </div>
+      <div class="ui-row">
+        <label for="shapeMode">Particle Shape</label>
+        <select id="shapeMode">
+          <option value="circle" selected>Circle</option>
+          <option value="grid">Grid</option>
+          <option value="organic">Organic Clusters</option>
+          <option value="mandelbrot">Mandelbrot</option>
+          <option value="branching">Recursive Branching</option>
+          <option value="attractor">Strange Attractor</option>
+          <option value="voronoi">Voronoi Cells</option>
+          <option value="perlin">Perlin Flow Field</option>
+          <option value="fibonacci">Fibonacci Spiral</option>
+        </select>
+      </div>
+    </section>
+  </div>
+  <script>
+    (() => {
+      const canvas = document.getElementById("c");
+      const ctx = canvas.getContext("2d", { alpha: false }) || canvas.getContext("2d");
+      const uiToggle = document.getElementById("uiToggle");
+      const uiPanel = document.getElementById("uiPanel");
+
+      let w = 0;
+      let h = 0;
+      let dpr = 1;
+      let t = 0;
+
+      const pointer = {
+        x: 0,
+        y: 0,
+        px: 0,
+        py: 0,
+        vx: 0,
+        vy: 0,
+        speed: 0,
+        active: false
+      };
+
+      const particles = [];
+      const maxParticles = 900;
+
+      const config = {
+        particleSize: 1.2,
+        particleSpeed: 1.0,
+        particleLife: 1.0,
+        showWind: true,
+        quantity: 1.0,
+        directionDeg: 0,
+        shapeMode: "circle",
+        depthStrength: 1.0
+      };
+
+      const perf = {
+        targetFps: 30,
+        frameIntervalMs: 1000 / 30,
+        lastDrawMs: 0,
+        running: true
+      };
+
+      const ui = {
+        particleSize: document.getElementById("particleSize"),
+        particleSizeOut: document.getElementById("particleSizeOut"),
+        particleSpeed: document.getElementById("particleSpeed"),
+        particleSpeedOut: document.getElementById("particleSpeedOut"),
+        particleLife: document.getElementById("particleLife"),
+        particleLifeOut: document.getElementById("particleLifeOut"),
+        depthStrength: document.getElementById("depthStrength"),
+        depthStrengthOut: document.getElementById("depthStrengthOut"),
+        toggleWind: document.getElementById("toggleWind"),
+        quantity: document.getElementById("quantity"),
+        quantityOut: document.getElementById("quantityOut"),
+        direction: document.getElementById("direction"),
+        directionOut: document.getElementById("directionOut"),
+        shapeMode: document.getElementById("shapeMode")
+      };
+
+      const shapeCache = {
+        mandelbrot: [],
+        branching: [],
+        attractor: [],
+        voronoiSeeds: []
+      };
+
+      function desiredParticleCount() {
+        const base = Math.floor((w * h) / 3500);
+        return Math.max(30, Math.min(maxParticles, Math.floor(base * config.quantity)));
+      }
+
+      function resize() {
+        dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+        w = Math.floor(window.innerWidth);
+        h = Math.floor(window.innerHeight);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildShapeCaches();
+        syncParticleCount(true);
+      }
+
+      function makeParticle() {
+        return {
+          id: particles.length,
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.6,
+          vy: (Math.random() - 0.5) * 0.6,
+          life: Math.random() * 1000,
+          age: Math.random() * 1000,
+          z: Math.random(),
+          vz: (Math.random() - 0.5) * 0.002
+        };
+      }
+
+      function syncParticleCount(resetAll = false) {
+        const target = desiredParticleCount();
+        if (resetAll) {
+          particles.length = 0;
+        }
+        while (particles.length < target) {
+          particles.push(makeParticle());
+        }
+        if (particles.length > target) {
+          particles.length = target;
+        }
+      }
+
+      function buildShapeCaches() {
+        const points = [];
+        const cols = Math.max(90, Math.floor(w / 8));
+        const rows = Math.max(70, Math.floor(h / 8));
+        const maxIter = 22;
+        for (let iy = 0; iy < rows; iy += 1) {
+          const v = iy / Math.max(1, rows - 1);
+          const cy = -1.35 + v * 2.7;
+          for (let ix = 0; ix < cols; ix += 1) {
+            const u = ix / Math.max(1, cols - 1);
+            const cx = -2.4 + u * 3.2;
+            let zx = 0;
+            let zy = 0;
+            let iter = 0;
+            while (zx * zx + zy * zy <= 4 && iter < maxIter) {
+              const xx = zx * zx - zy * zy + cx;
+              zy = 2 * zx * zy + cy;
+              zx = xx;
+              iter += 1;
+            }
+            if (iter > maxIter * 0.72) {
+              points.push({ x: u, y: v });
+            }
+          }
+        }
+        shapeCache.mandelbrot = points.length > 0 ? points : [{ x: 0.5, y: 0.5 }];
+
+        const branchPoints = [];
+        function addBranch(x, y, len, angle, depth) {
+          if (depth <= 0 || len < 0.012) return;
+          const x2 = x + Math.cos(angle) * len;
+          const y2 = y + Math.sin(angle) * len;
+          const steps = Math.max(3, Math.floor(len * 95));
+          for (let i = 0; i <= steps; i += 1) {
+            const s = i / steps;
+            branchPoints.push({
+              x: x + (x2 - x) * s,
+              y: y + (y2 - y) * s
+            });
+          }
+          const bend = 0.23 + depth * 0.01;
+          addBranch(x2, y2, len * 0.72, angle - bend, depth - 1);
+          addBranch(x2, y2, len * 0.74, angle + bend, depth - 1);
+        }
+        addBranch(0.5, 0.98, 0.26, -Math.PI / 2, 8);
+        shapeCache.branching = branchPoints.length > 0 ? branchPoints : [{ x: 0.5, y: 0.5 }];
+
+        const attractorPoints = [];
+        let x = 0.1;
+        let y = 0.0;
+        let z = 0.0;
+        const sigma = 10;
+        const rho = 28;
+        const beta = 8 / 3;
+        const dt = 0.006;
+        for (let i = 0; i < 9000; i += 1) {
+          const dx = sigma * (y - x);
+          const dy = x * (rho - z) - y;
+          const dz = x * y - beta * z;
+          x += dx * dt;
+          y += dy * dt;
+          z += dz * dt;
+          if (i > 400) {
+            attractorPoints.push({
+              x: (x + 28) / 56,
+              y: (z + 2) / 53
+            });
+          }
+        }
+        shapeCache.attractor = attractorPoints.length > 0 ? attractorPoints : [{ x: 0.5, y: 0.5 }];
+
+        const seedCount = 12;
+        const seeds = [];
+        for (let i = 0; i < seedCount; i += 1) {
+          const a = (i / seedCount) * Math.PI * 2;
+          seeds.push({
+            x: 0.5 + Math.cos(a) * 0.32,
+            y: 0.5 + Math.sin(a * 1.3) * 0.28,
+            phase: Math.random() * Math.PI * 2,
+            freq: 0.2 + Math.random() * 0.9
+          });
+        }
+        shapeCache.voronoiSeeds = seeds;
+      }
+
+      function hash2(x, y) {
+        const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      function smoothNoise(x, y) {
+        const x0 = Math.floor(x);
+        const y0 = Math.floor(y);
+        const fx = x - x0;
+        const fy = y - y0;
+        const sx = fx * fx * (3 - 2 * fx);
+        const sy = fy * fy * (3 - 2 * fy);
+        const n00 = hash2(x0, y0);
+        const n10 = hash2(x0 + 1, y0);
+        const n01 = hash2(x0, y0 + 1);
+        const n11 = hash2(x0 + 1, y0 + 1);
+        const nx0 = n00 + (n10 - n00) * sx;
+        const nx1 = n01 + (n11 - n01) * sx;
+        return nx0 + (nx1 - nx0) * sy;
+      }
+
+      function fbm(x, y) {
+        let a = 0.5;
+        let f = 1;
+        let n = 0;
+        for (let i = 0; i < 3; i += 1) {
+          n += smoothNoise(x * f, y * f) * a;
+          f *= 2;
+          a *= 0.5;
+        }
+        return n;
+      }
+
+      function targetForParticle(index, count, time) {
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const marginX = Math.max(28, w * 0.04);
+        const marginY = Math.max(28, h * 0.04);
+        const spanX = Math.max(1, w - marginX * 2);
+        const spanY = Math.max(1, h - marginY * 2);
+        if (config.shapeMode === "grid") {
+          const cols = Math.max(6, Math.floor(Math.sqrt(count * (spanX / spanY))));
+          const rows = Math.max(4, Math.ceil(count / cols));
+          const spacingX = spanX / Math.max(1, cols - 1);
+          const spacingY = spanY / Math.max(1, rows - 1);
+          const col = index % cols;
+          const row = Math.floor(index / cols);
+          return {
+            x: marginX + col * spacingX,
+            y: marginY + row * spacingY
+          };
+        }
+
+        if (config.shapeMode === "organic") {
+          const cluster = index % 3;
+          const phase = time * (0.55 + cluster * 0.2);
+          const centers = [
+            { x: cx + Math.cos(phase) * spanX * 0.32, y: cy + Math.sin(phase * 1.2) * spanY * 0.24 },
+            { x: cx + Math.cos(phase + 2.1) * spanX * 0.24, y: cy + Math.sin(phase * 1.1 + 1.5) * spanY * 0.34 },
+            { x: cx + Math.cos(phase + 4.0) * spanX * 0.39, y: cy + Math.sin(phase * 1.4 + 2.6) * spanY * 0.2 }
+          ];
+          const c = centers[cluster];
+          const spread = Math.min(spanX, spanY) * (0.03 + (index % 31) / 320);
+          const a = index * 0.73 + time * 0.8;
+          return {
+            x: Math.min(w - marginX, Math.max(marginX, c.x + Math.cos(a) * spread)),
+            y: Math.min(h - marginY, Math.max(marginY, c.y + Math.sin(a * 1.1) * spread))
+          };
+        }
+
+        if (config.shapeMode === "mandelbrot") {
+          const pts = shapeCache.mandelbrot;
+          const p = pts[index % pts.length];
+          return {
+            x: marginX + p.x * spanX,
+            y: marginY + p.y * spanY
+          };
+        }
+
+        if (config.shapeMode === "branching") {
+          const pts = shapeCache.branching;
+          const p = pts[index % pts.length];
+          const sway = Math.sin(time * 0.8 + index * 0.03) * Math.min(spanX, spanY) * 0.006;
+          return {
+            x: marginX + p.x * spanX + sway,
+            y: marginY + p.y * spanY
+          };
+        }
+
+        if (config.shapeMode === "attractor") {
+          const pts = shapeCache.attractor;
+          const p = pts[(index * 7) % pts.length];
+          return {
+            x: marginX + p.x * spanX,
+            y: marginY + p.y * spanY
+          };
+        }
+
+        if (config.shapeMode === "voronoi") {
+          const seeds = shapeCache.voronoiSeeds;
+          const seed = seeds[index % seeds.length];
+          const sx = seed.x + Math.cos(time * seed.freq + seed.phase) * 0.12;
+          const sy = seed.y + Math.sin(time * (seed.freq * 1.2) + seed.phase) * 0.12;
+          const a = (index * 0.43 + time * 0.7) % (Math.PI * 2);
+          const r = (index % 23) / 23;
+          const cellRadius = Math.min(spanX, spanY) * (0.02 + r * 0.09);
+          return {
+            x: marginX + sx * spanX + Math.cos(a) * cellRadius,
+            y: marginY + sy * spanY + Math.sin(a * 1.18) * cellRadius
+          };
+        }
+
+        if (config.shapeMode === "fibonacci") {
+          const golden = (1 + Math.sqrt(5)) * 0.5;
+          const turn = (Math.PI * 2) / (golden * golden);
+          const n = index + 1;
+          const r = Math.sqrt(n / Math.max(count, 1));
+          const theta = n * turn + time * 0.18;
+          const rx = r * spanX * 0.5;
+          const ry = r * spanY * 0.5;
+          return {
+            x: cx + Math.cos(theta) * rx,
+            y: cy + Math.sin(theta) * ry
+          };
+        }
+
+        const golden = 2.399963229728653;
+        const ratio = Math.sqrt((index + 0.5) / Math.max(count, 1));
+        const radius = ratio * (Math.min(spanX, spanY) * 0.5);
+        const angle = index * golden + time * 0.22;
+        return { x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius };
+      }
+
+      function onPointerMove(e) {
+        if (e.cancelable) e.preventDefault();
+        const p = e.touches ? e.touches[0] : e;
+        const nx = p.clientX;
+        const ny = p.clientY;
+        pointer.vx = nx - pointer.x;
+        pointer.vy = ny - pointer.y;
+        pointer.speed = Math.hypot(pointer.vx, pointer.vy);
+        pointer.px = pointer.x;
+        pointer.py = pointer.y;
+        pointer.x = nx;
+        pointer.y = ny;
+        pointer.active = true;
+      }
+
+      function onPointerEnd() {
+        pointer.active = false;
+      }
+
+      function flowField(x, y, time) {
+        if (config.shapeMode === "perlin") {
+          const direction = (config.directionDeg * Math.PI) / 180;
+          const nx = x * 0.0025 + time * 0.12;
+          const ny = y * 0.0025 - time * 0.08;
+          const n1 = fbm(nx, ny);
+          const n2 = fbm(nx + 17.3, ny + 31.1);
+          const angle = (n1 * Math.PI * 2.6 + n2 * Math.PI * 0.7) + direction;
+          return { fx: Math.cos(angle), fy: Math.sin(angle) };
+        }
+
+        const nx = x * 0.0022;
+        const ny = y * 0.0027;
+        const base = Math.sin(nx * 2.4 + time * 0.8) + Math.cos(ny * 2.1 - time * 0.6);
+        const curl = Math.sin((nx + ny) * 3.3 + time * 1.1);
+        const direction = (config.directionDeg * Math.PI) / 180;
+        const angle = (base + curl) * Math.PI * 0.6 + direction;
+        return { fx: Math.cos(angle), fy: Math.sin(angle) };
+      }
+
+      function drawWind(time) {
+        const pull = pointer.active ? 0.045 + Math.min(pointer.speed * 0.001, 0.06) : 0;
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.shadowColor = "rgba(255,255,255,0.9)";
+        ctx.shadowBlur = 5;
+        const centerX = w * 0.5;
+        const centerY = h * 0.5;
+        const pointerOffsetX = pointer.x - centerX;
+        const pointerOffsetY = pointer.y - centerY;
+
+        for (let i = 0; i < particles.length; i += 1) {
+          const p = particles[i];
+          const f = flowField(p.x, p.y, time);
+          const target = targetForParticle(i, particles.length, time);
+          const depthScale = 0.45 + p.z * 0.95;
+          const attract = config.shapeMode === "perlin" ? (0.00045 + p.z * 0.00045) : (0.0016 + p.z * 0.0016);
+
+          p.vx += f.fx * 0.07 * config.particleSpeed * depthScale;
+          p.vy += f.fy * 0.07 * config.particleSpeed * depthScale;
+          p.vx += (target.x - p.x) * attract;
+          p.vy += (target.y - p.y) * attract;
+
+          if (pointer.active) {
+            const dx = pointer.x - p.x;
+            const dy = pointer.y - p.y;
+            const dist2 = dx * dx + dy * dy + 30;
+            const inv = 1 / dist2;
+            p.vx += dx * inv * pull * 180 * (0.7 + p.z * 0.6);
+            p.vy += dy * inv * pull * 180 * (0.7 + p.z * 0.6);
+          }
+
+          p.vx *= 0.965 - Math.min(config.particleSpeed * 0.02, 0.04);
+          p.vy *= 0.965 - Math.min(config.particleSpeed * 0.02, 0.04);
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x < -20) p.x = w + 20;
+          if (p.x > w + 20) p.x = -20;
+          if (p.y < -20) p.y = h + 20;
+          if (p.y > h + 20) p.y = -20;
+
+          p.age += 0.6;
+          p.z += p.vz;
+          if (p.z <= 0.05 || p.z >= 1.0) p.vz *= -1;
+          p.z = Math.max(0.05, Math.min(1.0, p.z));
+          if (p.age > 1000 * config.particleLife) {
+            p.x = Math.random() * w;
+            p.y = Math.random() * h;
+            p.vx *= 0.3;
+            p.vy *= 0.3;
+            p.z = Math.random();
+            p.age = 0;
+          }
+
+          const twinkle = (Math.sin((p.life += 0.08) + time * 10) + 1) * 0.45;
+          const perspective = 0.5 + p.z * (0.7 + config.depthStrength * 0.5);
+          const size = config.particleSize * (0.6 + twinkle) * perspective;
+          const parallax = (p.z - 0.5) * config.depthStrength * 0.18;
+          const drawX = p.x + pointerOffsetX * parallax;
+          const drawY = p.y + pointerOffsetY * parallax;
+          ctx.globalAlpha = 0.45 + p.z * 0.55;
+          ctx.fillRect(drawX, drawY, size, size);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function bindUI() {
+        uiToggle.addEventListener("click", () => {
+          const open = uiPanel.hasAttribute("hidden");
+          if (open) uiPanel.removeAttribute("hidden");
+          else uiPanel.setAttribute("hidden", "");
+          uiToggle.setAttribute("aria-expanded", String(open));
+          uiToggle.textContent = open ? "×" : "+";
+        });
+
+        function setNumeric(key, out, format, onChange) {
+          return (e) => {
+            config[key] = parseFloat(e.target.value);
+            out.textContent = format(config[key]);
+            if (onChange) onChange();
+          };
+        }
+
+        ui.particleSize.addEventListener("input", setNumeric("particleSize", ui.particleSizeOut, (v) => v.toFixed(1)));
+        ui.particleSpeed.addEventListener("input", setNumeric("particleSpeed", ui.particleSpeedOut, (v) => v.toFixed(1)));
+        ui.particleLife.addEventListener("input", setNumeric("particleLife", ui.particleLifeOut, (v) => v.toFixed(1)));
+        ui.depthStrength.addEventListener("input", setNumeric("depthStrength", ui.depthStrengthOut, (v) => v.toFixed(1)));
+        ui.quantity.addEventListener("input", setNumeric("quantity", ui.quantityOut, (v) => v.toFixed(2), () => syncParticleCount(false)));
+        ui.direction.addEventListener("input", setNumeric("directionDeg", ui.directionOut, (v) => `${Math.round(v)}°`));
+        ui.shapeMode.addEventListener("change", (e) => {
+          config.shapeMode = e.target.value;
+        });
+
+        ui.toggleWind.addEventListener("change", (e) => {
+          config.showWind = e.target.checked;
+        });
+      }
+
+      function frame(now) {
+        if (!perf.running) {
+          requestAnimationFrame(frame);
+          return;
+        }
+        if (now - perf.lastDrawMs < perf.frameIntervalMs) {
+          requestAnimationFrame(frame);
+          return;
+        }
+        perf.lastDrawMs = now;
+
+        t = now * 0.001;
+        ctx.globalCompositeOperation = "source-over";
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.globalCompositeOperation = "lighter";
+        if (config.showWind) drawWind(t);
+
+        requestAnimationFrame(frame);
+      }
+
+      window.addEventListener("resize", resize);
+      window.addEventListener("orientationchange", resize);
+      window.addEventListener("mousemove", onPointerMove, { passive: true });
+      window.addEventListener("touchstart", onPointerMove, { passive: false });
+      window.addEventListener("touchmove", onPointerMove, { passive: false });
+      window.addEventListener("touchend", onPointerEnd, { passive: true });
+      window.addEventListener("touchcancel", onPointerEnd, { passive: true });
+      window.addEventListener("mouseleave", onPointerEnd, { passive: true });
+      document.addEventListener("visibilitychange", () => {
+        perf.running = !document.hidden;
+        if (perf.running) perf.lastDrawMs = 0;
+      });
+
+      bindUI();
+      resize();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
